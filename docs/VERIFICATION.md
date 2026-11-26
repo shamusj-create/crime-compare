@@ -46,7 +46,7 @@ Cloudflare Registrar confirmed registration of `crime.compare` on 22 October 202
 
 ## Operational limits
 
-Monthly checks run at 12:17 UTC on the fifth of each month. GitHub schedules are best effort; check failure notifications. Quarterly official releases and monthly provisional observations remain separate. GitHub public raw-file CDN propagation can delay visibility briefly. Cloudflare static serving and standard public-repository Actions use free tiers; the registered custom domain is an independent annual expense. Testing covered one browser engine and simulated sizes, not all physical devices or field performance.
+Monthly checks start at 12:17 UTC on the fifth. The retry slots and completion checks are documented in the [deployment guide](../deploy/cloudflare-pages.md#4-enable-and-verify-monthly-updates). GitHub schedules are best effort; check failure notifications. Quarterly official releases and monthly provisional observations remain separate. GitHub public raw-file CDN propagation can delay visibility briefly. Cloudflare static serving and standard public-repository Actions use free tiers; the registered custom domain is an independent annual expense. Testing covered one browser engine and simulated sizes, not all physical devices or field performance.
 
 ## Rich force-profile update, 22 October 2026
 

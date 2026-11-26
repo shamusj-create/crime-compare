@@ -2,8 +2,11 @@ name: Refresh public crime data
 
 on:
   schedule:
-    # After the previous month’s usual publication window, away from the top of the hour.
+    # Primary attempt, then independent retries in case GitHub delays or drops a run.
     - cron: "17 12 5 * *"
+    - cron: "47 15 5 * *"
+    - cron: "17 19 5 * *"
+    - cron: "47 6 6 * *"
   workflow_dispatch:
     inputs:
       publish:
@@ -20,9 +23,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  retry-check:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      already-complete: ${{ steps.due.outputs.already-complete }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Check whether this month already has a verified publication
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          args=()
+          if [ -n "$PAGES_PROJECT" ]; then
+            args+=(--publish)
+          fi
+          python scripts/monthly_refresh_due.py --repository "$GITHUB_REPOSITORY" --branch "$DEFAULT_BRANCH" "${args[@]}"
+
   refresh-and-publish:
-    # A manually selected feature branch must never overwrite production data.
-    if: github.ref_name == github.event.repository.default_branch
+    needs: retry-check
+    # Manual updates can be forced from the default branch. Scheduled attempts
+    # require a successful due check and must stop if it already found a release.
+    if: >-
+      ${{ !cancelled() && github.ref_name == github.event.repository.default_branch &&
+          (github.event_name == 'workflow_dispatch' ||
+           (needs.retry-check.result == 'success' && needs.retry-check.outputs.already-complete == 'false')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -34,6 +71,9 @@ jobs:
     steps:
       - name: Check out the publication branch
         uses: actions/checkout@v6
+        with:
+          # A queued retry can start after an earlier attempt committed data.
+          ref: ${{ github.event_name == 'schedule' && github.event.repository.default_branch || github.sha }}
 
       - name: Install Python
         uses: actions/setup-python@v6
@@ -130,7 +170,7 @@ jobs:
           # Fail if someone changed the branch while the sources were collected.
           # Never rebase or force-push a build that was verified against old code.
           git fetch origin "$DEFAULT_BRANCH"
-          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
+          if [ "$(git rev-parse FETCH_HEAD)" != "$(git rev-parse HEAD)" ]; then
             echo "::error::The publication branch changed during this run. Start a fresh run."
             exit 1
           fi

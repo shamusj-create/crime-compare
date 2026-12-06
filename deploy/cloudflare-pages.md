@@ -103,7 +103,7 @@ No second push-triggered workflow is required. GitHub's [restriction on workflow
 
 ## Keep automatic analytics injection disabled
 
-For the crime.compare domain, **Speed → Real User Measurements (RUM) → Disable completely** is saved and was confirmed after reload on 22 October 2026. This is separate from Pages project Web Analytics and the account’s Web Analytics site list. Cloudflare’s default free-zone RUM can inject its own beacon outside UK/EEA responses even when Pages analytics fields are empty. Keep it disabled so the published script set matches the approved build and measurement remains within the consent-based GA4 contract. See [Cloudflare’s RUM documentation](https://developers.cloudflare.com/speed/observatory/rum-beacon/). The live verifier must continue to reject unexpected scripts rather than accept that beacon. Existing CSP also excludes its script origin.
+The production build serves HTML with `Cache-Control: public, max-age=0, must-revalidate, no-transform`. This asks Cloudflare to serve the approved HTML without injecting its [automatic Web Analytics beacon](https://developers.cloudflare.com/web-analytics/get-started/#sites-proxied-through-cloudflare). The site loads Cloudflare Web Analytics itself through `/audience.js` and applies the privacy choices in that controller. Keep the production verifier strict about script references. The separate cache lifetimes for JSON and hashed assets still apply.
 
 ## Automatic static publication credentials
 
